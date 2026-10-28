@@ -1,3 +1,5 @@
+![DNS Pinger - L4 VPS Firewall & L7 Policy Sync](dns-pinger.jpeg)
+
 # DNS Pinger Wiki
 
 Welcome to the **DNS Pinger** documentation wiki!
