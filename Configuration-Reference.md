@@ -81,11 +81,15 @@ Always mount the **`./config` directory** (`./config:/app/config`) rather than m
 
 ---
 
-## Dynamic IP Template Placeholder (`{{ dns_record }}`)
+## Dynamic IP Template Placeholder (`{{ dns_record }}`) & Environment Variable Interpolation (`${ENV_VAR}`)
 
+### `{{ dns_record }}` Placeholder
 In both `config/hostinger-config.yaml` and `config/pangolin-config.yaml`, the string `"{{ dns_record }}"` acts as a template placeholder:
 
 * When `dns-pinger` resolves your configured `DOMAINS`, any rule containing `"{{ dns_record }}"` is automatically expanded into **one rule per resolved IP address**.
 * Static rules (rules that do not use `"{{ dns_record }}"`) are preserved as-is.
 * In `config/hostinger-config.yaml`, use `"{{ dns_record }}"` in the `source_detail` field (with `source: custom`).
 * In `config/pangolin-config.yaml`, use `"{{ dns_record }}"` in the `value` field (with `match: IP`).
+
+### `${ENV_VAR}` Interpolation in YAML
+Any string value in `config/pangolin-config.yaml` or `config/hostinger-config.yaml` can reference environment variables using `${VAR_NAME}` or `${VAR_NAME:-default_value}` syntax (for example, `value: "${PANGOLIN_POLICY_PASSWORD}"` inside the `auth.password` block).

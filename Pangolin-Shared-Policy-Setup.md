@@ -35,9 +35,16 @@ In self-hosted Pangolin deployments, the Integration API is disabled by default.
 1. In the Pangolin Admin UI, navigate to **Server Admin** → **API Keys** (or **Organization** → **API Keys**).
 2. Create a new API Key scoped to your organization.
 3. Under **Resource Policy** permissions, grant the following actions:
-   * **`Get Resource Policy`** (`getResourcePolicy`) — *Required* to read the current rules and check for drift.
+   * **`Get Resource Policy`** (`getResourcePolicy`) — *Required* to read the current policy settings and rules.
    * **`Set Resource Policy Rules`** (`setResourcePolicyRules`) — *Required* to update the policy rules when your DNS records or config change.
    * **`List Resource Policies`** (`listResourcePolicies`) — *Optional*, only needed if you want `dns-pinger` to look up the policy by `PANGOLIN_ORG_ID` and `PANGOLIN_POLICY_NAME` instead of specifying `PANGOLIN_POLICY_ID` directly. *(Note: Pangolin `v1.21.1+` is required for `List Resource Policies` to appear in the API Key permissions UI; see [fosrl/pangolin#3542](https://github.com/fosrl/pangolin/issues/3542)).*
+   * **Optional Authentication Permissions** *(only required for the `auth:` sections you uncomment and manage in `pangolin-config.yaml`)*:
+     * **`Set Resource Policy Users`** (`setResourcePolicyUsers`) & **`Set Resource Policy Roles`** (`setResourcePolicyRoles`) — Required if managing `auth.sso` (`/access-control`). Also grant **`List Roles`** (`listRoles`) and/or **`List Users`** (`listUsers`) if referencing roles by name or users by email/username.
+     * **`Set Resource Policy Whitelist`** (`setResourcePolicyWhitelist`) — Required if managing `auth.email_whitelist` (`/whitelist`).
+     * **`Set Resource Policy Password`** (`setResourcePolicyPassword`) — Required if managing `auth.password` (`/password`).
+     * **`Set Resource Policy Pincode`** (`setResourcePolicyPincode`) — Required if managing `auth.pincode` (`/pincode`).
+     * **`Set Resource Policy Header Auth`** (`setResourcePolicyHeaderAuth`) — Required if managing `auth.header_auth` (`/header-auth`).
+     * **`Update Resource Policy`** (`updateResourcePolicy`) — Required if managing `auth.mtls_enabled`.
 4. Copy the generated token into your `.env` or `docker-compose.yaml` as `PANGOLIN_API_KEY`.
 
 ---
@@ -73,7 +80,21 @@ cp config/pangolin-config.yaml.example config/pangolin-config.yaml
 | `policy_id` | No | — | Optional numeric policy ID override if not set via `PANGOLIN_POLICY_ID`. |
 | `org_id` | No | — | Optional organization ID override if not set via `PANGOLIN_ORG_ID`. |
 | `apply_rules` | No | `true` | Enables the rules engine on the Shared Policy (`applyRules: true`). |
-| `rules` | **Yes** | `[]` | List of access rules to apply to the policy. |
+| `auth` | No | — | Optional dictionary of policy authentication methods to manage (`sso`, `email_whitelist`, `password`, `pincode`, `header_auth`, `mtls_enabled`). Only sections explicitly defined are synced. |
+| `rules` | No | `[]` | List of access rules to apply to the policy. |
+
+#### Authentication Fields (`auth:`)
+
+Only the authentication sub-sections explicitly defined in `config/pangolin-config.yaml` are synchronized; omitted sections are left untouched in Pangolin.
+
+| Sub-Section | Fields | API Endpoint | Description |
+| :--- | :--- | :--- | :--- |
+| **`auth.sso`** | `enabled` (`bool`), `roles` (`list[str]`), `role_ids` (`list[int]`), `users` (`list[str]`), `user_ids` (`list[str]`), `idp` (`str \| int \| null`) | `POST /v1/resource-policy/{id}/access-control` | Manages Platform SSO toggle, allowed Roles (by name or ID; Admin roles are automatically granted access by Pangolin), allowed Users (by email/username/name or ID), and optional default IdP (`skipToIdpId`). |
+| **`auth.email_whitelist`** | `enabled` (`bool`), `emails` (`list[str]`) | `POST /v1/resource-policy/{id}/whitelist` | Enables/disables Email Whitelist and sets allowed email addresses or domain wildcards (`*@example.com`). |
+| **`auth.password`** | `enabled` (`bool`), `value` (`str`, 4–100 chars) | `POST /v1/resource-policy/{id}/password` | Sets or removes password protection on the policy. Supports `${ENV_VAR}` interpolation. |
+| **`auth.pincode`** | `enabled` (`bool`), `value` (`str`, 6 digits) | `POST /v1/resource-policy/{id}/pincode` | Sets or removes a 6-digit numeric PIN code (`^\d{6}$`) on the policy. |
+| **`auth.header_auth`** | `enabled` (`bool`), `user` (`str`), `password` (`str`), `extended_compatibility` (`bool`) | `POST /v1/resource-policy/{id}/header-auth` | Sets or removes HTTP Basic / Header Authentication (4–100 chars for `user` and `password`). |
+| **`auth.mtls_enabled`** | `bool` (or `{ enabled: bool }`) | `POST /v1/resource-policy/{id}` | Enables or disables mutual TLS client certificate verification (requires a CA cert uploaded to the policy). |
 
 #### Rule Fields (`rules:`)
 
