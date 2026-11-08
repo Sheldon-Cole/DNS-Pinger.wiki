@@ -83,13 +83,14 @@ Always mount the **`./config` directory** (`./config:/app/config`) rather than m
 
 ## Dynamic IP Template Placeholder (`{{ dns_record }}`) & Environment Variable Interpolation (`${ENV_VAR}`)
 
-### `{{ dns_record }}` Placeholder
-In both `config/hostinger-config.yaml` and `config/pangolin-config.yaml`, the string `"{{ dns_record }}"` acts as a template placeholder:
+### `{{ dns_record }}` & Rule-Specific Domain/CNAME Placeholders
+In both `config/hostinger-config.yaml` and `config/pangolin-config.yaml`, you can dynamically insert resolved DNS/CNAME IP addresses either globally across all `DOMAINS` or for a specific domain/CNAME record on an individual rule:
 
-* When `dns-pinger` resolves your configured `DOMAINS`, any rule containing `"{{ dns_record }}"` is automatically expanded into **one rule per resolved IP address**.
-* Static rules (rules that do not use `"{{ dns_record }}"`) are preserved as-is.
-* In `config/hostinger-config.yaml`, use `"{{ dns_record }}"` in the `source_detail` field (with `source: custom`).
-* In `config/pangolin-config.yaml`, use `"{{ dns_record }}"` in the `value` field (with `match: IP`).
+* **All Monitored `DOMAINS` (`"{{ dns_record }}"`)**: When `dns-pinger` resolves your configured `DOMAINS`, any rule containing `"{{ dns_record }}"` is automatically expanded into **one rule per resolved IP address**.
+* **Rule-Specific Domain or CNAME (`"{{ dns_record:sub.example.com }}"` or `cname:` / `domain:`)**: If a specific port (e.g., `10051` for Zabbix) should only be accessible by a single domain or CNAME record, use `"{{ dns_record:sub.example.com }}"` (or `"{{ cname:sub.example.com }}"`), or add `cname: "sub.example.com"` / `domain: "sub.example.com"` directly on the rule. `dns-pinger` automatically resolves that domain/CNAME (even if it is not listed in the global `DOMAINS` variable) and caches the result for the cycle.
+* Static rules (rules that do not use `"{{ dns_record }}"` or `cname`/`domain`) are preserved as-is.
+* In `config/hostinger-config.yaml`, use `"{{ dns_record }}"` or `"{{ dns_record:sub.example.com }}"` in the `source_detail` field (with `source: custom`).
+* In `config/pangolin-config.yaml`, use `"{{ dns_record }}"` or `"{{ dns_record:sub.example.com }}"` in the `value` field (with `match: IP`).
 
 ### `${ENV_VAR}` Interpolation in YAML
 Any string value in `config/pangolin-config.yaml` or `config/hostinger-config.yaml` can reference environment variables using `${VAR_NAME}` or `${VAR_NAME:-default_value}` syntax (for example, `value: "${PANGOLIN_POLICY_PASSWORD}"` inside the `auth.password` block).

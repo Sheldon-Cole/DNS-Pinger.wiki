@@ -46,23 +46,31 @@ Each item under `rules:` corresponds to a `VPSV1FirewallRulesStoreRequest` objec
 | `action` | **Yes** | `accept`, `drop` | Whether to allow or block matching traffic. *(Note: Hostinger firewalls drop unmatched traffic by default).* |
 | `protocol` | **Yes** | `SSH`, `HTTP`, `HTTPS`, `TCP`, `UDP`, `ICMP`, `ICMPv6`, `MySQL`, `PostgreSQL`, `GRE`, `ESP`, `AH`, `any` | Network protocol for the rule. |
 | `port` | **Yes** | Port number (`"22"`, `"443"`), port range (`"1000:2000"`), or `"any"` | Destination port or range on the VPS. |
-| `source` | **Yes** | `any`, `custom` | Set to `any` for public ports, or `custom` when specifying an IP, CIDR, or `"{{ dns_record }}"`. |
-| `source_detail` | **Yes** | `"any"`, IP/CIDR (e.g., `"203.0.113.5/32"`), or `"{{ dns_record }}"` | Source IP address. Use `"{{ dns_record }}"` to dynamically expand resolved IPs from `DOMAINS`. |
+| `source` | **Yes** | `any`, `custom` | Set to `any` for public ports, or `custom` when specifying an IP, CIDR, `"{{ dns_record }}"`, or `"{{ dns_record:sub.example.com }}"`. |
+| `source_detail` | **Yes** | `"any"`, IP/CIDR (e.g., `"203.0.113.5/32"`), `"{{ dns_record }}"`, or `"{{ dns_record:sub.example.com }}"` | Source IP address. Use `"{{ dns_record }}"` for all global `DOMAINS`, or `"{{ dns_record:sub.example.com }}"` to restrict a port to a specific domain/CNAME record. |
+| `cname` / `domain` | No | Domain or CNAME (e.g., `"zabbix.example.com"`) | Optional rule-level key to resolve a specific domain/CNAME for this rule (automatically stripped before sending to the Hostinger API). |
 
-### Example: VPS Running Pangolin
+### Example: VPS Running Pangolin + Port-Specific CNAME Restriction
 
-When your Hostinger VPS runs Pangolin, you typically want HTTP/HTTPS (`80`/`443`) and your WireGuard tunnel ports open to `any`, while locking down SSH (`22`) to your dynamic IP (`{{ dns_record }}`):
+When your Hostinger VPS runs Pangolin, you typically want HTTP/HTTPS (`80`/`443`) and your WireGuard tunnel ports open to `any`, while locking down SSH (`22`) to your dynamic IPs (`{{ dns_record }}`) and restricting monitoring ports like Zabbix (`10051`) to a single domain or CNAME (`{{ dns_record:zabbix.example.com }}`):
 
 ```yaml
 ---
 name: Example
 rules:
-  # Restrict SSH access to your dynamic DNS IP(s)
+  # Restrict SSH access to all monitored dynamic DNS IP(s)
   - action: accept
     protocol: SSH
     port: "22"
     source: custom
     source_detail: "{{ dns_record }}"
+
+  # Restrict Zabbix (10051) to a single specific domain or CNAME record
+  - action: accept
+    protocol: TCP
+    port: "10051"
+    source: custom
+    source_detail: "{{ dns_record:zabbix.example.com }}"
 
   # Allow public HTTP/HTTPS traffic to reach Pangolin / Traefik
   - action: accept
